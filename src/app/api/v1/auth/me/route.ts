@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
     }
 
     const result = await db.execute(sql`
-      SELECT u.id, u.employee_id as "employeeId", u.email, u.role,
+      SELECT u.id, u.employee_id as "employeeId", u.email, u.role, u.is_active as "isActive",
              e.full_name as "name", e.employee_code as "employeeCode", COALESCE(e.photo_url, e.avatar_url) as "avatarUrl",
              e.status as "status", e.join_date as "joinDate",
              d.department_name as "department", jp.position_title as "position"
@@ -31,11 +31,12 @@ export async function GET(req: NextRequest) {
         LEFT JOIN departments d ON d.id = e.department_id
         LEFT JOIN job_positions jp ON jp.id = e.position_id
        WHERE u.id = ${session.userId}::uuid
+         AND u.is_active = TRUE
     `);
 
     const user = result.rows[0] as any;
     if (!user) {
-      return ok({ user: session });
+      return ok({ user: null });
     }
 
     return ok({

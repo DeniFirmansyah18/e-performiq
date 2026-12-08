@@ -82,12 +82,21 @@ function createDb() {
   // celah saat proses dimatikan di antara pembuatan client dan pemasangan.
   pasangPenutupanRapi();
 
-  // Catat proses yang membuka database. Hanya penanda informatif — TIDAK
-  // menolak pembukaan kedua, karena `next dev` memuat modul ini di beberapa
-  // proses (server + worker render) yang semuanya sah.
-  pasangPenandaDatabase();
+  const dataDir = process.env.PGLITE_DATA_DIR ?? resolve(process.cwd(), '.pglite');
+  const client = new PGlite(dataDir);
 
-  const client = new PGlite(process.env.PGLITE_DATA_DIR ?? resolve(process.cwd(), '.pglite'));
+  // Catat proses yang membuka database SETELAH PGlite siap. Menulis berkas
+  // penanda ke dalam `dataDir` sebelum `new PGlite(dataDir)` membuat PGlite
+  // mengira direktori sudah berisi DB (padahal belum ada PG_VERSION) dan
+  // langsung gagal `Program terminated with exit(1)`.
+  // Hanya penanda informatif — TIDAK menolak pembukaan kedua, karena `next dev`
+  // memuat modul ini di beberapa proses (server + worker render) yang semuanya sah.
+  client.waitReady.then(
+    () => {
+      pasangPenandaDatabase(dataDir);
+    },
+    () => {}
+  );
   // Set default timezone ke Asia/Jakarta (WIB, UTC+7)
   client.exec("SET timezone = 'Asia/Jakarta';").catch(() => {});
   globalForDb.__eperformiqSql = pgliteToSql(client);

@@ -331,6 +331,7 @@ export async function generateContent(
 
 
 const ROLE_HINT: Record<string, string> = {
+  SUPER_ADMIN: 'Super Admin (fokus manajemen akun, keamanan akses, dan audit sistem)',
   BOD: 'Dewan Direksi (fokus strategis & GCG)',
   HR_MANAGER: 'HR Manager (fokus lifecycle SDM)',
   PEOPLE_MANAGER: 'People Manager (fokus tim langsung)',

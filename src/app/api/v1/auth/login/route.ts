@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
 
     const result = await db.execute(sql`
       SELECT u.id, u.employee_id as "employeeId", u.email, u.password_hash as "passwordHash",
-             u.role, u.is_active as "isActive",
+             u.role, u.is_active as "isActive", u.token_version as "tokenVersion",
              e.full_name as "name", e.employee_code as "employeeCode", e.avatar_url as "avatarUrl",
              e.status as "status", e.join_date as "joinDate",
              d.department_name as "department", jp.position_title as "position"
@@ -53,6 +53,7 @@ export async function POST(req: NextRequest) {
       employeeId: user.employeeId,
       role: user.role,
       email: user.email,
+      tokenVersion: Number(user.tokenVersion ?? 1),
     });
 
     // Update last_login_at

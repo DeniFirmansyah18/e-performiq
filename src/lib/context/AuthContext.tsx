@@ -8,22 +8,12 @@ interface AuthContextType {
   activeRole: UserRole;
   activePeriod: string;
   setActivePeriod: (period: string) => void;
-  switchRole: (role: UserRole) => void;
-  loginAs: (role: UserRole) => Promise<boolean>;
   loginWithCredentials: (email: string, pass: string) => Promise<boolean>;
   refreshUser: () => Promise<void>;
   logout: () => Promise<void>;
   isAuthenticated: boolean;
   isLoading: boolean;
 }
-
-const ROLE_EMAILS: Record<UserRole, string> = {
-  BOD: 'hendra.gunawan@eperformiq.co.id',
-  HR_MANAGER: 'siti.nurhaliza@eperformiq.co.id',
-  PEOPLE_MANAGER: 'danu.tech@eperformiq.co.id',
-  EMPLOYEE: 'budi.pratama@eperformiq.co.id',
-  SUPER_ADMIN: 'admin@eperformiq.co.id',
-};
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -116,16 +106,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const loginAs = async (role: UserRole): Promise<boolean> => {
-    const email = ROLE_EMAILS[role];
-    if (!email) return false;
-    return loginWithCredentials(email, 'enterprise2026');
-  };
-
-  const switchRole = (role: UserRole) => {
-    loginAs(role);
-  };
-
   const refreshUser = useCallback(async () => {
     try {
       const res = await fetch('/api/v1/auth/me');
@@ -160,8 +140,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         activeRole,
         activePeriod,
         setActivePeriod,
-        switchRole,
-        loginAs,
         loginWithCredentials,
         refreshUser,
         logout,

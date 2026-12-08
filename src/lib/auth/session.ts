@@ -11,6 +11,7 @@ export type SessionPayload = {
   employeeId: string | null;
   role: UserRole;
   email: string;
+  tokenVersion?: number;
 };
 
 function getSecret(): Uint8Array {
@@ -53,6 +54,7 @@ export async function verifySession(token: string): Promise<SessionPayload | nul
       employeeId: (payload.employeeId as string | null) ?? null,
       role: payload.role as UserRole,
       email: payload.email,
+      ...(typeof payload.tokenVersion === 'number' ? { tokenVersion: payload.tokenVersion } : {}),
     };
   } catch {
     return null;

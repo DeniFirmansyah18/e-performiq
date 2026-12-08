@@ -20,16 +20,27 @@ import {
 } from 'lucide-react';
 
 export default function Header() {
-  const { currentUser, activePeriod, setActivePeriod, logout } = useAuth();
+  const { currentUser, activeRole, activePeriod, setActivePeriod, logout } = useAuth();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isGuideOpen, setIsGuideOpen] = useState(false);
   const [isAiOpen, setIsAiOpen] = useState(false);
+
+  const homeHref =
+    activeRole === 'SUPER_ADMIN'
+      ? '/dashboard/account-management'
+      : activeRole === 'BOD'
+        ? '/dashboard/executive'
+        : activeRole === 'HR_MANAGER'
+          ? '/dashboard/hr-command'
+          : activeRole === 'PEOPLE_MANAGER'
+            ? '/dashboard/manager-cockpit'
+            : '/dashboard/employee-portal';
 
   return (
     <header className="sticky top-0 z-40 w-full h-14 bg-[#0d131f] border-b border-[#1e293b] px-4 sm:px-6 flex items-center justify-between">
       {/* Left: Brand / Logo */}
       <div className="flex items-center gap-3">
-        <Link href="/dashboard/executive" className="flex items-center gap-2.5">
+        <Link href={homeHref} className="flex items-center gap-2.5">
           <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#007a5a] shadow-sm">
             <Layers className="h-4 w-4 text-white" />
           </div>

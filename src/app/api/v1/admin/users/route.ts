@@ -6,6 +6,7 @@ import { assertCan } from '@/lib/auth/rbac';
 import { hashPassword } from '@/lib/auth/password';
 import { BusinessRuleError } from '@/lib/auth/errors';
 import { ok, failFromError, parseBody } from '@/lib/api/response';
+import { logAction } from '@/lib/services/auditService';
 import { db } from '@/lib/db/client';
 import type { UserRole } from '@/types';
 
@@ -55,7 +56,23 @@ export async function GET(req: NextRequest) {
        ORDER BY u.is_active DESC, u.role, u.email
     `)) as unknown as { rows: Array<Record<string, unknown>> };
 
-    return ok({ items: res.rows ?? [], roles: ROLES });
+    const employeesRes = (await db.execute(sql`
+      SELECT e.id,
+             e.full_name       AS "fullName",
+             e.employee_code   AS "employeeCode",
+             d.department_name AS "departmentName",
+             u.id              AS "linkedUserId"
+        FROM employees e
+        LEFT JOIN departments d ON d.id = e.department_id
+        LEFT JOIN users u       ON u.employee_id = e.id
+       ORDER BY e.full_name
+    `)) as unknown as { rows: Array<Record<string, unknown>> };
+
+    return ok({
+      items: res.rows ?? [],
+      roles: ROLES,
+      employees: employeesRes.rows ?? [],
+    });
   } catch (err) {
     return failFromError(err, 'Gagal memuat daftar akun.');
   }
@@ -105,7 +122,25 @@ export async function POST(req: NextRequest) {
       RETURNING id, email, role, is_active AS "isActive", employee_id AS "employeeId"
     `)) as unknown as { rows: Array<Record<string, unknown>> };
 
-    return ok({ user: inserted.rows[0] }, 'Akun berhasil dibuat.');
+    const created = inserted.rows[0];
+
+    await logAction(db, {
+      userId: session.userId,
+      actionType: 'CREATE',
+      entityName: 'users',
+      recordId: String(created.id),
+      newData: {
+        email: created.email,
+        role: created.role,
+        isActive: created.isActive,
+        employeeId: created.employeeId,
+      },
+      description: `SUPER_ADMIN membuat akun baru: ${created.email} (${created.role})`,
+      ipAddress: req.ip || req.headers.get('x-forwarded-for') || '127.0.0.1',
+      userAgent: req.headers.get('user-agent') || 'HR Command Center Client',
+    });
+
+    return ok({ user: created }, 'Akun berhasil dibuat.');
   } catch (err) {
     return failFromError(err, 'Gagal membuat akun.');
   }
